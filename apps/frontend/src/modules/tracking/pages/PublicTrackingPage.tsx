@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+﻿import { useParams } from "react-router-dom";
 import { useCallback, useEffect, useState } from "react";
 import { Service, ShopProfile, STATUS_DESCRIPTIONS } from "@/modules/orders/types";
 import { trackingService } from "@/modules/tracking/services/tracking.service";
@@ -11,7 +11,7 @@ import { formatDate, normalizeBRPhone } from "@/shared/utils/format";
 import { useTrackingEvents } from "@/modules/tracking/hooks/useTrackingEvents";
 
 const FALLBACK_PROFILE: ShopProfile = {
-  name: "Negócio",
+  name: "NegÃ³cio",
   slug: "loja",
   phone: "",
   greeting: "Acompanhe aqui o status do seu pedido.",
@@ -53,13 +53,13 @@ export default function PublicTracking() {
 
   useEffect(() => { load(true); }, [load]);
 
-  // SSE real-time updates — only when tracking by token
+  // SSE real-time updates â€” only when tracking by token
   useTrackingEvents({
     token: token ?? "",
     onStatusChanged: () => load(true),
   });
 
-  // Polling fallback — 3 min
+  // Polling fallback â€” 3 min
   useEffect(() => {
     const id = setInterval(() => load(true), 180_000);
     return () => clearInterval(id);
@@ -80,9 +80,9 @@ export default function PublicTracking() {
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-muted">
             <Smartphone className="h-8 w-8 text-muted-foreground" />
           </div>
-          <h1 className="font-display text-2xl font-extrabold">Link inválido</h1>
+          <h1 className="font-display text-2xl font-extrabold">Link invÃ¡lido</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Esse link de acompanhamento não existe ou foi removido. Confirme com o negócio.
+            Esse link de acompanhamento nÃ£o existe ou foi removido. Confirme com o negÃ³cio.
           </p>
         </div>
       </div>
@@ -91,7 +91,7 @@ export default function PublicTracking() {
 
   const shopWhats = profile.phone ? normalizeBRPhone(profile.phone) : "";
   const whatsUrl = shopWhats
-    ? `https://wa.me/${shopWhats}?text=${encodeURIComponent(`Olá! Sou ${service.customerName}, sobre meu ${service.device}.`)}`
+    ? `https://wa.me/${shopWhats}?text=${encodeURIComponent(`OlÃ¡! Sou ${service.customerName}, sobre meu ${service.device}.`)}`
     : null;
 
   return (
@@ -111,7 +111,7 @@ export default function PublicTracking() {
 
       <main className="container max-w-2xl space-y-6 pt-6">
         <section className="rounded-2xl bg-gradient-hero p-6 text-primary-foreground shadow-elevated animate-slide-up">
-          <p className="text-sm text-primary-foreground/85">Olá, {service.customerName.split(" ")[0]}</p>
+          <p className="text-sm text-primary-foreground/85">OlÃ¡, {service.customerName.split(" ")[0]}</p>
           <h1 className="mt-1 font-display text-2xl font-extrabold leading-tight md:text-3xl">
             {STATUS_DESCRIPTIONS[service.status]}
           </h1>
@@ -126,7 +126,7 @@ export default function PublicTracking() {
 
         <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
           <div className="mb-5 flex items-center justify-between">
-            <h2 className="font-display font-bold">Progresso do serviço</h2>
+            <h2 className="font-display font-bold">Progresso do serviÃ§o</h2>
             <button
               onClick={() => load(false)}
               className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
@@ -136,7 +136,7 @@ export default function PublicTracking() {
             </button>
           </div>
           <StatusTimeline current={service.status} history={service.history} variant="horizontal" />
-          <p className="mt-5 text-xs text-muted-foreground">Última atualização em {formatDate(service.updatedAt)}</p>
+          <p className="mt-5 text-xs text-muted-foreground">Ãšltima atualizaÃ§Ã£o em {formatDate(service.updatedAt)}</p>
         </section>
 
         <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
@@ -170,9 +170,10 @@ export default function PublicTracking() {
         </section>
 
         <p className="text-center text-xs text-muted-foreground">
-          Acompanhamento gerado por <span className="font-semibold text-foreground/70">Serviço Rápido</span>
+          Acompanhamento gerado por <span className="font-semibold text-foreground/70">ServiÃ§o RÃ¡pido</span>
         </p>
       </main>
     </div>
   );
 }
+

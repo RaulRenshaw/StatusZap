@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from "react-router-dom";
+﻿import { NavLink, Outlet } from "react-router-dom";
 import { Logo } from "@/shared/components/Logo";
 import {
   LayoutDashboard, PlusCircle, Settings,
@@ -14,9 +14,9 @@ import { UpgradeButton } from "@/modules/subscription/components/UpgradeButton";
 import { usePlan } from "@/modules/subscription/hooks/usePlan";
 
 const baseLinks = [
-  { to: "/",       label: "Serviços", icon: LayoutDashboard, end: true },
-  { to: "/novo",   label: "Novo",     icon: PlusCircle },
-  { to: "/perfil", label: "Perfil",   icon: Settings },
+  { to: "/dashboard", label: "Servicos", icon: LayoutDashboard, end: true },
+  { to: "/novo",      label: "Novo",     icon: PlusCircle },
+  { to: "/perfil",    label: "Perfil",   icon: Settings },
 ];
 
 export function AppLayout() {
@@ -30,25 +30,20 @@ export function AppLayout() {
 
   async function handleSignOut() {
     await signOut();
-    toast({ title: "Até mais!", description: "Sessão encerrada." });
+    toast({ title: "Ate mais!", description: "Sessao encerrada." });
   }
 
   return (
     <div className="min-h-screen bg-gradient-soft">
-
-      {/* ── Upgrade banner — only free users, dismissible, once/session ── */}
       <UpgradeBanner />
 
-      {/* ── Header ───────────────────────────────────────────────────────── */}
       <header className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur-md">
         <div className="container flex h-16 items-center justify-between">
-
-          <NavLink to="/" className="transition-base hover:opacity-80">
+          <NavLink to="/dashboard" className="transition-base hover:opacity-80">
             <Logo size="md" />
           </NavLink>
 
           <div className="flex items-center gap-2">
-            {/* Desktop nav */}
             <nav className="hidden items-center gap-1 md:flex">
               {links.map((l) => (
                 <NavLink
@@ -70,10 +65,8 @@ export function AppLayout() {
               ))}
             </nav>
 
-            {/* Upgrade button — desktop, free users only */}
             <UpgradeButton variant="header" className="hidden md:flex" />
 
-            {/* Sign out */}
             {user && (
               <Button
                 variant="ghost"
@@ -90,12 +83,10 @@ export function AppLayout() {
         </div>
       </header>
 
-      {/* ── Main content ──────────────────────────────────────────────────── */}
       <main className="container pb-32 pt-6 md:pt-10">
         <Outlet />
       </main>
 
-      {/* ── Bottom nav — mobile ───────────────────────────────────────────── */}
       <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-border bg-background/95 backdrop-blur md:hidden">
         <div className="flex items-center justify-around">
           {links.map((l) => (
@@ -115,7 +106,6 @@ export function AppLayout() {
             </NavLink>
           ))}
 
-          {/* Upgrade tab — mobile, free users only */}
           {isFree && (
             <NavLink
               to="/assinar"

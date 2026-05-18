@@ -14,7 +14,7 @@ export default function Auth() {
   const { user, loading: authLoading, signIn, signUp } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as any)?.from?.pathname || "/dashboard";
+  const from = (location.state as any)?.from?.pathname || "/auth";
 
   const [tab, setTab] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");

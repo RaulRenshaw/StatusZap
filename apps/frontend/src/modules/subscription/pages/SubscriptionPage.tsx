@@ -1,4 +1,7 @@
+import { useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useSubscription } from "@/modules/subscription/hooks/useSubscription";
+import { useRefreshSession } from "@/modules/auth/hooks/use-refresh-session";
 import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 import {
@@ -23,10 +26,29 @@ export default function SubscriptionPage() {
     subscribe, cancelSubscription, refresh
   } = useSubscription();
 
-  if (loading) {
+  const { refreshSession, refreshing } = useRefreshSession();
+  const [searchParams] = useSearchParams();
+
+  /**
+   * O Mercado Pago redireciona de volta para back_url com ?status=approved
+   * (ou cancelled/pending). Ao detectar status=approved, aguardamos 2s para
+   * o webhook ser processado e então re-emitimos o JWT com o plano atualizado.
+   */
+  useEffect(() => {
+    const paymentStatus = searchParams.get("status") ?? searchParams.get("collection_status");
+    if (paymentStatus === "approved") {
+      const timer = setTimeout(() => refreshSession(), 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [searchParams, refreshSession]);
+
+  if (loading || refreshing) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
+      <div className="flex min-h-[60vh] items-center justify-center flex-col gap-3">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        {refreshing && (
+          <p className="text-sm text-muted-foreground">Atualizando seu plano...</p>
+        )}
       </div>
     );
   }

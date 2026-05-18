@@ -18,6 +18,7 @@ import status.zap.Application.profile.repository.ProfileRepository;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Serviço de autenticação.

@@ -13,7 +13,7 @@ spring:
   datasource:
     url: ${DB_URL}
     username: ${DB_USER}
-    password: ${DB_PASS:}
+    password: ${DB_PASS}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -53,16 +53,16 @@ storage:
 mercado-pago:
   enabled: ${MP_ENABLED:true}
   sandbox: ${MP_SANDBOX:false}
-  access-token: ${MP_ACCESS_TOKEN:}
+  access-token: ${MP_ACCESS_TOKEN}
   public-key: ${MP_PUBLIC_KEY}
-  webhook-secret: ${MP_WEBHOOK_SECRET:}
+  webhook-secret: ${MP_WEBHOOK_SECRET}
   base-url: ${MP_BASE_URL}
   plan-code: ${MP_PLAN_CODE:premium_monthly}
   plan-reason: ${MP_PLAN_REASON:Assinatura Premium Mensal}
   amount: ${MP_AMOUNT:29}
   currency: ${MP_CURRENCY:BRL}
   back-url: ${MP_BACK_URL}
-  notification-url: ${MP_NOTIFICATION_URL:}
+  notification-url: ${MP_NOTIFICATION_URL}
 
 management:
   endpoints:

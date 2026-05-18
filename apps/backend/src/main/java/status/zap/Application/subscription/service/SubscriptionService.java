@@ -358,7 +358,9 @@ public class SubscriptionService {
 
     private boolean isSignatureValid(HttpServletRequest request) {
         if (!StringUtils.hasText(properties.getWebhookSecret())) {
-            return true;
+            log.error("SEGURANÇA: mercado-pago.webhook-secret não configurado. " +
+                      "Todos os webhooks serão rejeitados até que o secret seja definido.");
+            return false;
         }
 
         String xSignature = request.getHeader("x-signature");

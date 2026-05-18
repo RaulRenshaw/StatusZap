@@ -18,6 +18,7 @@ import status.zap.Application.profile.repository.ProfileRepository;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Serviço de autenticação.
@@ -79,6 +80,20 @@ public class AuthService {
         accountLockService.reset(user);
         userRepository.save(user);
 
+        return buildAuthResponse(user);
+    }
+
+    // ── Refresh ───────────────────────────────────────────────────────────────
+
+    /**
+     * Re-lê o usuário do banco e gera um novo JWT com os dados atuais.
+     * Garante que upgrades de plano (FREE → PREMIUM) sejam refletidos
+     * imediatamente no token, sem exigir logout manual.
+     */
+    @Transactional(readOnly = true)
+    public AuthResponseDTO refresh(UUID userId) {
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new BadCredentialsException("Usuário não encontrado"));
         return buildAuthResponse(user);
     }
 

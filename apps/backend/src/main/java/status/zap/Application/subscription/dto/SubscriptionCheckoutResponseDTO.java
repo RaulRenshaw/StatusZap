@@ -6,7 +6,10 @@ public record SubscriptionCheckoutResponseDTO(
         UUID subscriptionId,
         String externalReference,
         String mercadoPagoSubscriptionId,
+        String paymentId,
         String checkoutUrl,
+        String pixQrCodeBase64,
+        String pixCopyPaste,
         String status,
         String accountPlan
 ) {}

@@ -4,14 +4,15 @@
  */
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { api } from "@/shared/services/api";
-import type { AccountPlan } from "@/modules/subscription/types";
+import { clearStoredAuth, loadStoredAuth, saveStoredAuth } from "@/shared/auth/session";
+import { mapAuthResponse } from "@/modules/auth/utils/auth-mapper";
 
 export interface AppUser {
   id: string;
   email: string;
   shopName?: string;
   roles?: string[];
-  accountPlan?: AccountPlan;
+  accountPlan?: "free" | "premium";
 }
 
 export interface AppSession {
@@ -26,29 +27,7 @@ interface AuthContextValue {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, shopName?: string) => Promise<void>;
   signOut: () => Promise<void>;
-}
-
-const SESSION_KEY = "sr:session";
-const USER_KEY    = "sr:user";
-
-function loadSession() {
-  try {
-    const session = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
-    const user    = JSON.parse(localStorage.getItem(USER_KEY)    || "null");
-    return { session, user };
-  } catch {
-    return { session: null, user: null };
-  }
-}
-
-function saveSession(user: AppUser, session: AppSession) {
-  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  localStorage.setItem(USER_KEY,    JSON.stringify(user));
-}
-
-function clearSession() {
-  localStorage.removeItem(SESSION_KEY);
-  localStorage.removeItem(USER_KEY);
+  applySession: (user: AppUser, session: AppSession) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -59,27 +38,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const { user: u, session: s } = loadSession();
+    const { user: u, session: s } = loadStoredAuth();
     setUser(u);
     setSession(s);
     setLoading(false);
   }, []);
 
-  function applyAuthResponse(data: Awaited<ReturnType<typeof api.login>>) {
-    const appUser: AppUser = {
-      id:          data.user.id,
-      email:       data.user.email,
-      shopName:    data.user.shopName,
-      roles:       data.user.roles,
-      accountPlan: (data.user as any).accountPlan ?? "free",
-    };
-    const appSession: AppSession = {
-      token:     data.session!.token,
-      expiresAt: data.session!.expiresAt,
-    };
+  function applySession(appUser: AppUser, appSession: AppSession) {
     setUser(appUser);
     setSession(appSession);
-    saveSession(appUser, appSession);
+    saveStoredAuth(appUser, appSession);
+  }
+
+  function applyAuthResponse(data: Awaited<ReturnType<typeof api.login>>) {
+    const { user: appUser, session: appSession } = mapAuthResponse(data);
+    applySession(appUser, appSession);
   }
 
   async function signIn(email: string, password: string) {
@@ -92,13 +65,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function signOut() {
     if (session?.token) api.logout().catch(() => {});
-    clearSession();
+    clearStoredAuth();
     setUser(null);
     setSession(null);
   }
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, signIn, signOut, signUp }}>
+    <AuthContext.Provider value={{ user, session, loading, signIn, signOut, signUp, applySession }}>
       {children}
     </AuthContext.Provider>
   );

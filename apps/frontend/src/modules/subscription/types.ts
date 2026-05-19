@@ -6,7 +6,8 @@ export type SubscriptionStatus =
   | "pending"
   | "authorized"
   | "canceled"
-  | "past_due";
+  | "past_due"
+  | "unknown";
 
 export interface SubscriptionConfig {
   publicKey: string | null;

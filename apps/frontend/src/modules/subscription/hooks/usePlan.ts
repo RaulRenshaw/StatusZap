@@ -1,24 +1,13 @@
-/**
- * usePlan — lightweight plan check.
- *
- * Reads accountPlan from the stored user object without hitting the API.
- * Used by components that just need to know free vs premium.
- * For full subscription details, use useSubscription.
- */
-import { useMemo } from "react";
+﻿import { useMemo } from "react";
+import { useAuth } from "@/modules/auth/hooks/use-auth";
 import type { AccountPlan } from "@/modules/subscription/types";
 
-const USER_KEY = "sr:user";
-
 export function usePlan(): { plan: AccountPlan; isFree: boolean; isPremium: boolean } {
+  const { user } = useAuth();
+
   const plan = useMemo<AccountPlan>(() => {
-    try {
-      const raw = localStorage.getItem(USER_KEY);
-      return (JSON.parse(raw || "{}")?.accountPlan as AccountPlan) ?? "free";
-    } catch {
-      return "free";
-    }
-  }, []);
+    return user?.accountPlan ?? "free";
+  }, [user?.accountPlan]);
 
   return {
     plan,

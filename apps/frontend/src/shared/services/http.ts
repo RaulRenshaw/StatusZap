@@ -51,10 +51,21 @@ export async function request<T>(
   const body = await res.json().catch(() => ({}));
 
   if (!res.ok) {
+    const fallbackMessage =
+      res.status === 400 ? "Nao foi possivel concluir a solicitacao. Revise os dados e tente novamente." :
+      res.status === 401 ? "Sua sessao expirou. Faca login novamente." :
+      res.status === 403 ? "Voce nao tem permissao para esta acao." :
+      res.status === 404 ? "Recurso nao encontrado." :
+      res.status === 409 ? "Nao foi possivel concluir a operacao neste momento." :
+      res.status === 422 ? "Dados invalidos. Verifique os campos e tente novamente." :
+      res.status === 429 ? "Muitas tentativas em pouco tempo. Aguarde e tente novamente." :
+      res.status >= 500 ? "Servico temporariamente indisponivel. Tente novamente em instantes." :
+      `Erro ${res.status}`;
+
     throw new ApiError(
       res.status,
       body?.error ?? "server_error",
-      body?.message ?? `Erro ${res.status}`
+      fallbackMessage
     );
   }
 

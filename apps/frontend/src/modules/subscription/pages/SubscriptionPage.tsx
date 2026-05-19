@@ -21,7 +21,7 @@ const BENEFITS = [
 
 export default function SubscriptionPage() {
   const {
-    subscription, config, loading, actionLoading, error,
+    subscription, config, loading, actionLoading, error, checkout,
     isPremium, isPending, isCanceled, isPastDue,
     subscribe, cancelSubscription, refresh
   } = useSubscription();
@@ -139,7 +139,7 @@ export default function SubscriptionPage() {
               >
                 {actionLoading
                   ? <><Loader2 className="h-5 w-5 animate-spin" /> Aguarde...</>
-                  : <><CreditCard className="h-5 w-5" /> Assinar por {priceLabel} <ArrowRight className="h-4 w-4 ml-1" /></>
+                  : <><CreditCard className="h-5 w-5" /> Assinar Ilimitado (Ativacao Instantanea via PIX) <ArrowRight className="h-4 w-4 ml-1" /></>
                 }
               </Button>
             ) : isPending ? (
@@ -176,6 +176,33 @@ export default function SubscriptionPage() {
               </Button>
             ) : null}
           </div>
+
+          {checkout?.pixQrCodeBase64 && (
+            <div className="mt-5 rounded-xl border border-border bg-muted/20 p-4">
+              <p className="text-sm font-medium">Pague com PIX para ativar na hora</p>
+              <img
+                src={`data:image/png;base64,${checkout.pixQrCodeBase64}`}
+                alt="QR Code PIX"
+                className="mx-auto mt-3 h-48 w-48 rounded-md border bg-white p-2"
+              />
+              {checkout.pixCopyPaste && (
+                <div className="mt-3 space-y-2">
+                  <p className="text-xs text-muted-foreground">Copia e cola PIX</p>
+                  <div className="rounded-md border bg-background p-2 text-xs break-all">
+                    {checkout.pixCopyPaste}
+                  </div>
+                </div>
+              )}
+              <Button
+                variant="outline"
+                onClick={() => refresh(true)}
+                className="mt-3 w-full"
+              >
+                <RefreshCw className="mr-2 h-4 w-4" />
+                Atualizar status do pagamento
+              </Button>
+            </div>
+          )}
         </div>
       </Card>
 

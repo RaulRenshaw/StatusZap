@@ -36,6 +36,16 @@ public class MercadoPagoClient {
         return post("/preapproval", payload, idempotencyKey);
     }
 
+    public JsonNode createPixPayment(Map<String, Object> payload, String externalReference) {
+        String idempotencyKey = "pix:" + externalReference;
+        return post("/v1/payments", payload, idempotencyKey);
+    }
+
+    public JsonNode createCheckoutPreference(Map<String, Object> payload, String externalReference) {
+        String idempotencyKey = "checkout:" + externalReference;
+        return post("/checkout/preferences", payload, idempotencyKey);
+    }
+
     public JsonNode getSubscription(String subscriptionId) {
         return get("/preapproval/" + subscriptionId);
     }
@@ -104,7 +114,7 @@ public class MercadoPagoClient {
 
     private JsonNode put(String path, Map<String, Object> payload, String idempotencyKey) {
         try {
-            String response = restClient().post()
+            String response = restClient().put()
                     .uri(path)
                     .contentType(MediaType.APPLICATION_JSON)
                     .header("X-Idempotency-Key", idempotencyKey)

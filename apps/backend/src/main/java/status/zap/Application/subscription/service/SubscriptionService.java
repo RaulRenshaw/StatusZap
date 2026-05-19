@@ -49,7 +49,8 @@ public class SubscriptionService {
     private static final List<SubscriptionStatus> REUSABLE_STATUSES = List.of(
             SubscriptionStatus.PENDING,
             SubscriptionStatus.AUTHORIZED,
-            SubscriptionStatus.PAST_DUE
+            SubscriptionStatus.PAST_DUE,
+            SubscriptionStatus.UNKNOWN
     );
 
     private final SubscriptionRepository subscriptionRepository;
@@ -88,34 +89,43 @@ public class SubscriptionService {
         }
         String externalReference = buildExternalReference(user.getId());
 
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("id", properties.getPlanCode());
+        item.put("title", properties.getPlanReason());
+        item.put("quantity", 1);
+        item.put("currency_id", properties.getCurrency());
+        item.put("unit_price", properties.getAmount());
+
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("payer_email", user.getEmail());
         payload.put("external_reference", externalReference);
-        payload.put("back_url", properties.getBackUrl());
-        payload.put("reason", properties.getPlanReason());
-        payload.put("auto_recurring", Map.of(
-                "frequency", 1,
-                "frequency_type", "months",
-                "transaction_amount", properties.getAmount(),
-                "currency_id", properties.getCurrency()
+        payload.put("items", List.of(item));
+        payload.put("payer", Map.of("email", user.getEmail()));
+        payload.put("back_urls", Map.of(
+                "success", properties.getBackUrl(),
+                "pending", properties.getBackUrl(),
+                "failure", properties.getBackUrl()
         ));
+        payload.put("auto_return", "approved");
         if (StringUtils.hasText(properties.getNotificationUrl())) {
             payload.put("notification_url", properties.getNotificationUrl());
         }
 
-        JsonNode response = mercadoPagoClient.createSubscription(payload);
+        JsonNode response = mercadoPagoClient.createCheckoutPreference(payload, externalReference);
 
         SubscriptionEntity subscription = SubscriptionEntity.builder()
                 .user(user)
                 .externalReference(externalReference)
                 .planCode(properties.getPlanCode())
                 .provider("mercado_pago")
-                .mercadoPagoSubscriptionId(response.path("id").asText())
-                .status(mapSubscriptionStatus(response.path("status").asText()))
+                .mercadoPagoSubscriptionId(response.path("id").asText(null))
+                .status(SubscriptionStatus.PENDING)
                 .amount(properties.getAmount())
                 .currency(properties.getCurrency())
-                .checkoutUrl(response.path("init_point").asText(null))
-                .nextBillingAt(parseInstant(response.path("next_payment_date").asText(null)))
+                .checkoutUrl(firstNonBlank(
+                        response.path("init_point").asText(null),
+                        response.path("sandbox_init_point").asText(null)
+                ))
+                .nextBillingAt(null)
                 .rawMetadata(writeJson(response))
                 .build();
 
@@ -180,13 +190,21 @@ public class SubscriptionService {
         }
 
         for (SubscriptionEntity subscription : subscriptionRepository.findByStatusIn(REUSABLE_STATUSES)) {
-            if (!StringUtils.hasText(subscription.getMercadoPagoSubscriptionId())) {
-                continue;
-            }
-
             try {
-                JsonNode response = mercadoPagoClient.getSubscription(subscription.getMercadoPagoSubscriptionId());
-                syncSubscriptionResponse(subscription, response);
+                if (subscription.getRawMetadata() == null || !subscription.getRawMetadata().contains("point_of_interaction")) {
+                    continue;
+                }
+                if (!StringUtils.hasText(subscription.getMercadoPagoSubscriptionId())) {
+                    continue;
+                }
+                JsonNode response = mercadoPagoClient.getPayment(subscription.getMercadoPagoSubscriptionId());
+                subscription.setLastPaymentStatus(response.path("status").asText(null));
+                subscription.setLastPaymentAt(firstInstant(
+                        parseInstant(response.path("date_approved").asText(null)),
+                        parseInstant(response.path("date_created").asText(null))
+                ));
+                subscription.setStatus(mapSubscriptionStatus(response.path("status").asText()));
+                subscription.setRawMetadata(writeJson(response));
                 applyUserPlan(subscription.getUser(), subscription.getStatus());
             } catch (Exception ex) {
                 log.warn("Falha ao reconciliar assinatura {}", subscription.getId(), ex);
@@ -243,8 +261,13 @@ public class SubscriptionService {
 
         subscriptionRepository.findByExternalReference(externalReference).ifPresent(subscription -> {
             subscription.setLastPaymentStatus(payment.path("status").asText(null));
-            subscription.setLastPaymentAt(parseInstant(payment.path("date_approved").asText(null)));
+            subscription.setLastPaymentAt(firstInstant(
+                    parseInstant(payment.path("date_approved").asText(null)),
+                    parseInstant(payment.path("date_created").asText(null))
+            ));
+            subscription.setStatus(mapSubscriptionStatus(payment.path("status").asText(null)));
             subscription.setRawMetadata(writeJson(payment));
+            applyUserPlan(subscription.getUser(), subscription.getStatus());
         });
     }
 
@@ -308,7 +331,10 @@ public class SubscriptionService {
                 subscription.getId(),
                 subscription.getExternalReference(),
                 subscription.getMercadoPagoSubscriptionId(),
+                subscription.getMercadoPagoSubscriptionId(),
                 subscription.getCheckoutUrl(),
+                subscriptionPath(subscription.getRawMetadata(), "point_of_interaction", "transaction_data", "qr_code_base64"),
+                subscriptionPath(subscription.getRawMetadata(), "point_of_interaction", "transaction_data", "qr_code"),
                 subscription.getStatus().name().toLowerCase(),
                 plan.name().toLowerCase()
         );
@@ -347,7 +373,7 @@ public class SubscriptionService {
         }
 
         return switch (status.toLowerCase(Locale.ROOT)) {
-            case "authorized", "active" -> SubscriptionStatus.AUTHORIZED;
+            case "authorized", "active", "approved" -> SubscriptionStatus.AUTHORIZED;
             case "pending" -> SubscriptionStatus.PENDING;
             case "paused" -> SubscriptionStatus.PAUSED;
             case "cancelled", "canceled" -> SubscriptionStatus.CANCELED;
@@ -396,12 +422,19 @@ public class SubscriptionService {
     }
 
     private String normalizeTopic(MercadoPagoWebhookNotificationDTO body, HttpServletRequest request) {
-        return firstNonBlank(
+        String topic = firstNonBlank(
                 request.getParameter("topic"),
                 request.getParameter("type"),
                 body != null ? body.type() : null,
                 body != null ? body.action() : null
         );
+        if (!StringUtils.hasText(topic)) {
+            return null;
+        }
+        if (topic.startsWith("payment.")) {
+            return "payment";
+        }
+        return topic;
     }
 
     private String extractResourceId(MercadoPagoWebhookNotificationDTO body, HttpServletRequest request) {
@@ -449,6 +482,22 @@ public class SubscriptionService {
             return objectMapper.writeValueAsString(node);
         } catch (JsonProcessingException ex) {
             return "{}";
+        }
+    }
+
+    private String subscriptionPath(String rawJson, String... fields) {
+        if (!StringUtils.hasText(rawJson)) {
+            return null;
+        }
+        try {
+            JsonNode node = objectMapper.readTree(rawJson);
+            for (String field : fields) {
+                node = node.path(field);
+            }
+            String value = node.asText(null);
+            return StringUtils.hasText(value) ? value : null;
+        } catch (Exception ex) {
+            return null;
         }
     }
 

@@ -9,6 +9,7 @@ import { Logo } from "@/shared/components/Logo";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { toast } from "@/shared/hooks/use-toast";
 import { Loader2 } from "lucide-react";
+import { trackProductEvent } from "@/shared/analytics/events";
 
 export default function Auth() {
   const { user, loading: authLoading, signIn, signUp } = useAuth();
@@ -47,6 +48,7 @@ export default function Auth() {
 
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault();
+    trackProductEvent("signup_started");
     if (password.length < 6) {
       toast({ title: "Senha muito curta", description: "Use pelo menos 6 caracteres.", variant: "destructive" });
       return;
@@ -54,6 +56,7 @@ export default function Auth() {
     setSubmitting(true);
     try {
       await signUp(email, password, shopName || "Meu Negócio");
+      trackProductEvent("signup_completed");
       toast({ title: "Conta criada!", description: "Você já pode começar a usar." });
       navigate(from, { replace: true });
     } catch (err: any) {

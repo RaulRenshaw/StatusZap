@@ -70,6 +70,33 @@ Frontend Docker:
 
 - `/healthz`
 
+## Mercado Pago (Checkout + Webhook)
+
+Fluxo atual simplificado:
+
+1. Frontend chama `POST /api/subscriptions/checkout`.
+2. Backend cria preferência de checkout no Mercado Pago.
+3. Frontend redireciona para `checkoutUrl` (cartão + PIX no próprio MP).
+4. Mercado Pago envia webhook para `MP_NOTIFICATION_URL`.
+5. Backend reconcilia pagamento e promove usuário para premium quando aprovado.
+
+Variáveis obrigatórias:
+
+```env
+MP_ENABLED=true
+MP_ACCESS_TOKEN=...
+MP_PUBLIC_KEY=...
+MP_WEBHOOK_SECRET=...
+MP_BACK_URL=https://app.statuszap.com/assinar
+MP_NOTIFICATION_URL=https://api.statuszap.com/api/webhooks/mercado-pago
+```
+
+Checklist mínimo pós deploy:
+
+- Checkout abre no Mercado Pago.
+- Pagamento aprovado dispara webhook.
+- Usuário vira premium automaticamente.
+
 ## Remaining Production Risks
 
 - Add Flyway before serious production data growth.

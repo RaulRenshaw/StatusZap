@@ -20,7 +20,10 @@ export interface SubscriptionCheckoutResponse {
   subscriptionId: string;
   externalReference: string;
   mercadoPagoSubscriptionId: string | null;
+  paymentId: string | null;
   checkoutUrl: string | null;
+  pixQrCodeBase64: string | null;
+  pixCopyPaste: string | null;
   status: string;
   accountPlan: AccountPlan;
 }

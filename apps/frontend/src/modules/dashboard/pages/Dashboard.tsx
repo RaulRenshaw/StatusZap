@@ -150,10 +150,16 @@ export default function Dashboard() {
             </p>
           </div>
           {services.length === 0 && (
-            <Button onClick={() => navigate("/novo")} className="mt-2 gap-2">
-              <PlusCircle className="h-4 w-4" />
-              Cadastrar serviço
-            </Button>
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+              <Button onClick={() => navigate("/novo?onboarding=1")} className="gap-2">
+                <PlusCircle className="h-4 w-4" />
+                Criar primeira OS guiada
+              </Button>
+              <Button variant="outline" onClick={() => navigate("/novo")} className="gap-2">
+                <PlusCircle className="h-4 w-4" />
+                Começar manualmente
+              </Button>
+            </div>
           )}
         </Card>
       ) : (

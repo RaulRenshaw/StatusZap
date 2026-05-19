@@ -170,7 +170,7 @@ export default function PublicTracking() {
         </section>
 
         <p className="text-center text-xs text-muted-foreground">
-          Acompanhamento gerado por <span className="font-semibold text-foreground/70">ServiÃ§o RÃ¡pido</span>
+          Acompanhamento gerado por <span className="font-semibold text-foreground/70">StatusZap</span>
         </p>
       </main>
     </div>

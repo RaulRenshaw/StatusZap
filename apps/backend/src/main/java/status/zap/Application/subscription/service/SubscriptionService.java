@@ -89,18 +89,28 @@ public class SubscriptionService {
         }
         String externalReference = buildExternalReference(user.getId());
 
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("id", properties.getPlanCode());
+        item.put("title", properties.getPlanReason());
+        item.put("quantity", 1);
+        item.put("currency_id", properties.getCurrency());
+        item.put("unit_price", properties.getAmount());
+
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("transaction_amount", properties.getAmount());
-        payload.put("description", properties.getPlanReason());
-        payload.put("payment_method_id", "pix");
         payload.put("external_reference", externalReference);
-        payload.put("notification_url", properties.getNotificationUrl());
+        payload.put("items", List.of(item));
         payload.put("payer", Map.of("email", user.getEmail()));
+        payload.put("back_urls", Map.of(
+                "success", properties.getBackUrl(),
+                "pending", properties.getBackUrl(),
+                "failure", properties.getBackUrl()
+        ));
+        payload.put("auto_return", "approved");
         if (StringUtils.hasText(properties.getNotificationUrl())) {
             payload.put("notification_url", properties.getNotificationUrl());
         }
 
-        JsonNode response = mercadoPagoClient.createPixPayment(payload, externalReference);
+        JsonNode response = mercadoPagoClient.createCheckoutPreference(payload, externalReference);
 
         SubscriptionEntity subscription = SubscriptionEntity.builder()
                 .user(user)
@@ -108,10 +118,13 @@ public class SubscriptionService {
                 .planCode(properties.getPlanCode())
                 .provider("mercado_pago")
                 .mercadoPagoSubscriptionId(response.path("id").asText(null))
-                .status(mapSubscriptionStatus(response.path("status").asText()))
+                .status(SubscriptionStatus.PENDING)
                 .amount(properties.getAmount())
                 .currency(properties.getCurrency())
-                .checkoutUrl(null)
+                .checkoutUrl(firstNonBlank(
+                        response.path("init_point").asText(null),
+                        response.path("sandbox_init_point").asText(null)
+                ))
                 .nextBillingAt(null)
                 .rawMetadata(writeJson(response))
                 .build();
@@ -178,6 +191,9 @@ public class SubscriptionService {
 
         for (SubscriptionEntity subscription : subscriptionRepository.findByStatusIn(REUSABLE_STATUSES)) {
             try {
+                if (subscription.getRawMetadata() == null || !subscription.getRawMetadata().contains("point_of_interaction")) {
+                    continue;
+                }
                 if (!StringUtils.hasText(subscription.getMercadoPagoSubscriptionId())) {
                     continue;
                 }

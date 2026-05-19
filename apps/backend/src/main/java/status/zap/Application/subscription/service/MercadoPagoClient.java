@@ -41,6 +41,11 @@ public class MercadoPagoClient {
         return post("/v1/payments", payload, idempotencyKey);
     }
 
+    public JsonNode createCheckoutPreference(Map<String, Object> payload, String externalReference) {
+        String idempotencyKey = "checkout:" + externalReference;
+        return post("/checkout/preferences", payload, idempotencyKey);
+    }
+
     public JsonNode getSubscription(String subscriptionId) {
         return get("/preapproval/" + subscriptionId);
     }

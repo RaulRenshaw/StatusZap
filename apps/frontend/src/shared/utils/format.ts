@@ -52,7 +52,7 @@ function getPublicOrigin() {
 export function getPublicUrl(token: string, slug?: string, _service?: Pick<Service, "customerName" | "device">) {
   const short = token.slice(0, 10);
   const origin = getPublicOrigin();
-  if (slug) return `${origin}/${slug}/${short}`;
+  if (slug) return `${origin}/r/${slug}/${short}`;
   // Fallback antigo, caso a loja ainda não tenha slug
   return `${origin}/r/${token}`;
 }

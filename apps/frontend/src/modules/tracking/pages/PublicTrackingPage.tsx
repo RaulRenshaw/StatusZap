@@ -30,8 +30,12 @@ export default function PublicTracking() {
     if (!silent) setRefreshing(true);
     try {
       let result;
-      if (short && slug) {
-        result = await trackingService.getByShortToken(slug, short);
+      // Supports both route styles:
+      // /track/:slug/:short  -> short param
+      // /r/:slug/:token      -> token is actually short token
+      if (slug && (short || token)) {
+        const shortToken = short ?? token ?? "";
+        result = await trackingService.getByShortToken(slug, shortToken);
       } else {
         result = await trackingService.getByToken(token ?? "");
       }

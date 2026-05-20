@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useServices } from "@/modules/orders/hooks/useServices";
+import { useAuth } from "@/modules/auth/hooks/use-auth";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Card } from "@/shared/components/ui/card";
@@ -13,6 +14,7 @@ import { UsageProgress } from "@/modules/plan/components/UsageProgress";
 import { useUsage } from "@/modules/plan/hooks/useUsage";
 import { usePlan } from "@/modules/subscription/hooks/usePlan";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
 
 const FILTERS: { key: "todos" | ServiceStatus; label: string }[] = [
   { key: "todos", label: "Todos" },
@@ -21,9 +23,11 @@ const FILTERS: { key: "todos" | ServiceStatus; label: string }[] = [
 
 export default function Dashboard() {
   const { services, loading } = useServices();
+  const { user, session, applySession } = useAuth();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("todos");
+  const [showFirstOsPopup, setShowFirstOsPopup] = useState(false);
 
   const { isFree } = usePlan();
   const { isAtLimit } = useUsage();
@@ -49,8 +53,37 @@ export default function Dashboard() {
     return c;
   }, [services]);
 
+  useEffect(() => {
+    if (loading || services.length > 0 || !user?.isNewSignup) return;
+    setShowFirstOsPopup(true);
+  }, [loading, services.length, user?.isNewSignup]);
+
+  function closeFirstOsPopup() {
+    if (user && session && user.isNewSignup) {
+      applySession({ ...user, isNewSignup: false }, session);
+    }
+    setShowFirstOsPopup(false);
+  }
+
   return (
     <div className="space-y-6 animate-fade-in">
+      <Dialog open={showFirstOsPopup} onOpenChange={(open) => (!open ? closeFirstOsPopup() : setShowFirstOsPopup(open))}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Vamos criar sua primeira OS juntos?</DialogTitle>
+            <DialogDescription>
+              Em menos de 1 minuto voce cria a primeira ordem e ja pode enviar o link para seu cliente.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <Button variant="outline" onClick={closeFirstOsPopup}>Agora nao</Button>
+            <Button onClick={() => { closeFirstOsPopup(); navigate("/novo?onboarding=1"); }}>
+              Criar primeira OS guiada
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Hero / quick action */}
       <div className="overflow-hidden rounded-2xl bg-gradient-hero p-6 text-primary-foreground shadow-elevated md:p-8">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">

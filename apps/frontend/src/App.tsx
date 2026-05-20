@@ -1,5 +1,5 @@
 ﻿import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/shared/components/ui/sonner";
 import { Toaster } from "@/shared/components/ui/toaster";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
@@ -22,7 +22,6 @@ const PublicTracking = lazy(() => import("@/modules/tracking/pages/PublicTrackin
 const Auth = lazy(() => import("@/modules/auth/pages/Auth"));
 const Admin = lazy(() => import("@/modules/admin/pages/AdminPage"));
 const SubscriptionPage = lazy(() => import("@/modules/subscription/pages/SubscriptionPage"));
-const NotFound = lazy(() => import("@/shared/components/NotFound"));
 const Landing = lazy(() => import("@/modules/landingPage/statuszap"));
 
 const queryClient = new QueryClient();
@@ -44,7 +43,8 @@ const App = () => (
         <AuthProvider>
           <Suspense fallback={<PageLoader />}>
             <Routes>
-              <Route path="/" element={<Landing />} />
+              <Route path="/" element={<Navigate to="/auth" replace />} />
+              <Route path="/landing" element={<Landing />} />
               <Route path="/auth" element={<Auth />} />
 
               <Route path="/r/:slug/:label/:token" element={<PublicTracking />} />
@@ -67,7 +67,7 @@ const App = () => (
                 <Route path="/admin" element={<Admin />} />
               </Route>
 
-              <Route path="*" element={<NotFound />} />
+              <Route path="*" element={<Navigate to="/auth" replace />} />
             </Routes>
           </Suspense>
         </AuthProvider>

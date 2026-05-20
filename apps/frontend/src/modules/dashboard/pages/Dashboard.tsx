@@ -23,7 +23,7 @@ const FILTERS: { key: "todos" | ServiceStatus; label: string }[] = [
 
 export default function Dashboard() {
   const { services, loading } = useServices();
-  const { user } = useAuth();
+  const { user, session, applySession } = useAuth();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("todos");
@@ -54,15 +54,13 @@ export default function Dashboard() {
   }, [services]);
 
   useEffect(() => {
-    if (loading || services.length > 0 || !user?.id) return;
-    const key = `statuszap:first-os-popup-closed:${user.id}`;
-    const dismissed = window.localStorage.getItem(key) === "1";
-    if (!dismissed) setShowFirstOsPopup(true);
-  }, [loading, services.length, user?.id]);
+    if (loading || services.length > 0 || !user?.isNewSignup) return;
+    setShowFirstOsPopup(true);
+  }, [loading, services.length, user?.isNewSignup]);
 
   function closeFirstOsPopup() {
-    if (user?.id) {
-      window.localStorage.setItem(`statuszap:first-os-popup-closed:${user.id}`, "1");
+    if (user && session && user.isNewSignup) {
+      applySession({ ...user, isNewSignup: false }, session);
     }
     setShowFirstOsPopup(false);
   }

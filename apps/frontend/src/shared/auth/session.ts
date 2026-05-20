@@ -12,6 +12,7 @@ export interface StoredUser {
   shopName?: string;
   roles?: string[];
   accountPlan?: "free" | "premium";
+  isNewSignup?: boolean;
 }
 
 export function loadStoredAuth(): { session: StoredSession | null; user: StoredUser | null } {

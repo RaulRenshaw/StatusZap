@@ -13,6 +13,7 @@ export interface AppUser {
   shopName?: string;
   roles?: string[];
   accountPlan?: "free" | "premium";
+  isNewSignup?: boolean;
 }
 
 export interface AppSession {
@@ -60,7 +61,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signUp(email: string, password: string, shopName?: string) {
-    applyAuthResponse(await api.register(email, password, shopName));
+    const { user: appUser, session: appSession } = mapAuthResponse(
+      await api.register(email, password, shopName)
+    );
+    applySession({ ...appUser, isNewSignup: true }, appSession);
   }
 
   async function signOut() {
